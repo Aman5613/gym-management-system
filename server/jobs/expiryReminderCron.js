@@ -35,8 +35,8 @@ const runExpiryReminderJob = async () => {
         continue;
       }
 
-      const rawDaysLeft = Math.ceil((new Date(sub.endDate) - startOfToday) / MS_PER_DAY);
-      const daysLeft = Math.max(0, rawDaysLeft);
+      const endDayStart = getISTStartOfToday(new Date(sub.endDate));
+      const daysLeft = Math.max(0, Math.round((endDayStart - startOfToday) / MS_PER_DAY));
 
       if (REMINDER_DAYS.includes(daysLeft) && !sub.remindersSent.includes(daysLeft)) {
         try {
@@ -76,6 +76,8 @@ const startExpiryReminderCron = () => {
     cronTask = cron.schedule('0 9 * * *', runExpiryReminderJob, {
       timezone: 'Asia/Kolkata',
     });
+    // Run once on startup/wake so reminders aren't missed if server was asleep at 9 AM
+    runExpiryReminderJob().catch(() => {});
   }
   return cronTask;
 };

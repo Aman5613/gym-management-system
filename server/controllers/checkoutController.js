@@ -126,11 +126,17 @@ const calculateCheckoutPricing = async (
   };
 };
 
-const recordCouponUsage = async ({ couponId, userId, paymentId }, session = null) => {
+const recordCouponUsage = async (
+  { couponId, userId, paymentId, discountApplied = 0 },
+  session = null
+) => {
   if (!couponId) return;
   const opts = sessionOpts(session);
   await Coupon.findByIdAndUpdate(couponId, { $inc: { usedCount: 1 } }, opts);
-  await CouponUsage.create([{ couponId, userId, paymentId }], opts);
+  await CouponUsage.create(
+    [{ couponId, userId, paymentId, discountApplied: Number(discountApplied || 0) }],
+    opts
+  );
 };
 
 const createOrExtendSubscription = async ({ userId, pkg, paymentId }, session = null) => {
@@ -371,7 +377,12 @@ const finalizeApprovedPayment = async ({
     }
 
     await recordCouponUsage(
-      { couponId: payment.couponId, userId: payment.userId, paymentId: payment._id },
+      {
+        couponId: payment.couponId,
+        userId: payment.userId,
+        paymentId: payment._id,
+        discountApplied: payment.couponDiscount,
+      },
       session
     );
 
@@ -490,6 +501,7 @@ exports.initiateCheckout = async (req, res, next) => {
             couponId: pricing.coupon ? pricing.coupon._id : null,
             userId,
             paymentId: payment._id,
+            discountApplied: pricing.couponDiscount,
           },
           session
         );
