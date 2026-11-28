@@ -187,9 +187,83 @@ const sendExpiryReminderEmail = async ({
   });
 };
 
+/**
+ * Sends a confirmation email when a member submits payment proof for verification.
+ */
+const sendPaymentSubmittedEmail = async ({
+  to,
+  name,
+  packageName,
+  amountPaid,
+  utrNumber,
+}) => {
+  const safeName = escapeHtml(name || 'Member');
+  const safePackage = escapeHtml(packageName || 'Membership Package');
+  const safeUtr = escapeHtml(utrNumber || 'N/A');
+
+  const body = `
+    <p style="margin:0 0 12px;">Hi ${safeName},</p>
+    <p style="margin:0 0 16px;">We have received your payment proof and it is currently under verification.</p>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="8" style="border-collapse:collapse;background-color:#fafafa;border:1px solid #e4e4e7;border-radius:6px;">
+      <tr>
+        <td style="border-bottom:1px solid #e4e4e7;color:#52525b;">Package</td>
+        <td style="border-bottom:1px solid #e4e4e7;font-weight:bold;text-align:right;">${safePackage}</td>
+      </tr>
+      <tr>
+        <td style="border-bottom:1px solid #e4e4e7;color:#52525b;">Amount Paid</td>
+        <td style="border-bottom:1px solid #e4e4e7;font-weight:bold;text-align:right;">${formatAmount(amountPaid)}</td>
+      </tr>
+      <tr>
+        <td style="color:#52525b;">UTR Number</td>
+        <td style="font-weight:bold;text-align:right;">${safeUtr}</td>
+      </tr>
+    </table>
+    <p style="margin:16px 0 0;">You will receive another email once our team verifies your payment.</p>
+  `;
+
+  return sendEmail({
+    to,
+    subject: `Payment Proof Received: ${packageName || 'Membership'}`,
+    html: wrapEmailLayout('Payment Under Verification', body),
+  });
+};
+
+/**
+ * Sends a notification email when a submitted payment is rejected.
+ */
+const sendPaymentRejectedEmail = async ({
+  to,
+  name,
+  packageName,
+  reason,
+}) => {
+  const safeName = escapeHtml(name || 'Member');
+  const safePackage = escapeHtml(packageName || 'Membership Package');
+  const safeReason = escapeHtml(reason || '');
+
+  const body = `
+    <p style="margin:0 0 12px;">Hi ${safeName},</p>
+    <p style="margin:0 0 16px;">Unfortunately, your payment for <strong>${safePackage}</strong> could not be verified and was rejected.</p>
+    ${
+      safeReason
+        ? `<p style="margin:0 0 16px;"><strong>Reason:</strong> ${safeReason}</p>`
+        : ''
+    }
+    <p style="margin:0;">Please submit valid payment details again or contact our support team for assistance.</p>
+  `;
+
+  return sendEmail({
+    to,
+    subject: `Payment Rejected: ${packageName || 'Membership'}`,
+    html: wrapEmailLayout('Payment Verification Failed', body),
+  });
+};
+
 module.exports = {
   sendWelcomeEmail,
   sendPackagePurchaseEmail,
   sendReferralBonusEmail,
   sendExpiryReminderEmail,
+  sendPaymentSubmittedEmail,
+  sendPaymentRejectedEmail,
 };

@@ -112,12 +112,14 @@ export default function AdminDashboard() {
     {
       label: 'Total Revenue',
       value: formatCurrency(totalRevenue),
+      to: '/admin/payments',
       icon: IndianRupee,
       iconBg: 'bg-emerald-50 text-emerald-600',
     },
     {
       label: 'Pending Verifications',
       value: pendingVerifications,
+      to: '/admin/payments',
       icon: Clock,
       iconBg: pendingVerifications > 0 ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-slate-600',
       highlight: pendingVerifications > 0 ? 'text-amber-600' : 'text-slate-900',
@@ -125,24 +127,28 @@ export default function AdminDashboard() {
     {
       label: 'Active Subscriptions',
       value: activeSubscriptions,
+      to: '/admin/users',
       icon: CheckCircle2,
       iconBg: 'bg-indigo-50 text-indigo-600',
     },
     {
       label: "Today's Check-Ins",
       value: todaysCheckIns,
+      to: '/admin/attendance',
       icon: UserCheck,
       iconBg: 'bg-sky-50 text-sky-600',
     },
     {
       label: 'Referrals Credited',
       value: referralsCredited,
+      to: '/admin/users',
       icon: Gift,
       iconBg: 'bg-purple-50 text-purple-600',
     },
     {
       label: 'Trainers & Staff',
       value: trainersAndStaff,
+      to: '/admin/users',
       icon: Users,
       iconBg: 'bg-slate-100 text-slate-700',
     },
@@ -291,7 +297,11 @@ export default function AdminDashboard() {
           {statCards.map((stat) => {
             const Icon = stat.icon;
             return (
-              <div key={stat.label} className={`${theme.components.card} p-5`}>
+              <Link
+                key={stat.label}
+                to={stat.to}
+                className={`${theme.components.card} block p-5 transition hover:border-indigo-300`}
+              >
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
                     {stat.label}
@@ -303,7 +313,7 @@ export default function AdminDashboard() {
                 <p className={`mt-2 text-2xl font-bold ${stat.highlight || 'text-slate-900'}`}>
                   {stat.value}
                 </p>
-              </div>
+              </Link>
             );
           })}
         </div>

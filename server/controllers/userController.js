@@ -4,6 +4,7 @@ const User = require('../models/User');
 const Wallet = require('../models/Wallet');
 const Subscription = require('../models/Subscription');
 const { generateUniqueReferralCode, generateUniqueQrToken } = require('../utils/generateCode');
+const { sendWelcomeEmail } = require('../utils/emailTemplates');
 
 const ALLOWED_ROLES = ['member', 'trainer', 'staff'];
 const FILTER_ROLES = ['admin', 'staff', 'trainer', 'member'];
@@ -26,10 +27,12 @@ const attachSubscriptions = async (users) => {
       ...sanitizeUser(u),
       subscriptionStatus: 'none',
       subscriptionEndDate: null,
+      activePackageName: null,
     }));
   }
 
   const subscriptions = await Subscription.find({ userId: { $in: memberIds } })
+    .populate('packageId', 'name')
     .sort({ createdAt: -1 })
     .lean();
 
@@ -48,6 +51,7 @@ const attachSubscriptions = async (users) => {
         ...clean,
         subscriptionStatus: 'none',
         subscriptionEndDate: null,
+        activePackageName: null,
       };
     }
 
@@ -57,6 +61,7 @@ const attachSubscriptions = async (users) => {
         ...clean,
         subscriptionStatus: 'none',
         subscriptionEndDate: null,
+        activePackageName: null,
       };
     }
 
@@ -69,6 +74,7 @@ const attachSubscriptions = async (users) => {
       ...clean,
       subscriptionStatus: effectiveStatus,
       subscriptionEndDate: latestSub.endDate,
+      activePackageName: latestSub.packageId?.name || null,
     };
   });
 };
@@ -229,6 +235,14 @@ exports.createUser = async (req, res, next) => {
     });
 
     await Wallet.create({ userId: createdUser._id });
+
+    sendWelcomeEmail({
+      to: createdUser.email,
+      name: createdUser.name,
+      referralCode: createdUser.referralCode,
+    }).catch((err) => {
+      console.error('Non-blocking welcome email error:', err.message);
+    });
 
     const populated = await User.findById(createdUser._id)
       .select('-passwordHash')

@@ -44,6 +44,9 @@ const getTransporter = () => {
     host: process.env.SMTP_HOST || 'smtp.gmail.com',
     port,
     secure: port === 465,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
     auth: {
       user: process.env.SMTP_USER,
       pass: process.env.SMTP_PASS,
@@ -80,6 +83,7 @@ const sendEmail = async ({ to, subject, html }) => {
       html,
     });
 
+    console.info(`[Mailer] Sent email "${subject}" to ${to}`);
     return { success: true, messageId: info.messageId };
   } catch (error) {
     console.warn(`[Mailer] Failed to send email to ${to}: ${error.message}`);

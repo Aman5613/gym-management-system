@@ -14,6 +14,7 @@ import {
   Settings,
   Tag,
   User,
+  UserPlus,
   Users,
   Wallet,
   X,
@@ -27,6 +28,7 @@ const ROLE_LINKS = {
     { to: '/admin/packages', label: 'Packages', icon: Package },
     { to: '/admin/coupons', label: 'Coupons', icon: Tag },
     { to: '/admin/payments', label: 'Payments', icon: CreditCard },
+    { to: '/admin/walkin', label: 'Walk-In Desk', icon: UserPlus },
     { to: '/admin/users', label: 'Users', icon: Users },
     { to: '/admin/door-qr', label: 'Door QR', icon: QrCode },
     { to: '/admin/attendance', label: 'Attendance', icon: ClipboardCheck },
@@ -48,6 +50,7 @@ const ROLE_LINKS = {
   staff: [
     { to: '/staff', label: 'Overview', icon: LayoutDashboard, end: true },
     { to: '/staff/members', label: 'Members', icon: Users },
+    { to: '/admin/walkin', label: 'Walk-In Desk', icon: UserPlus },
     { to: '/admin/payments', label: 'Payments', icon: CreditCard },
     { to: '/admin/door-qr', label: 'Door QR', icon: QrCode },
     { to: '/attendance', label: 'Attendance', icon: ClipboardCheck },

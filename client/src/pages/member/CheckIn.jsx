@@ -5,7 +5,7 @@ import { getMyAttendance, scanAttendance } from '../../apis/attendanceApi';
 import DataTable from '../../components/DataTable';
 import Modal from '../../components/Modal';
 import theme from '../../theme/theme';
-import { formatISTDateTime } from '../../utils/formatDate';
+import { formatISTDateForInput, formatISTDateTime } from '../../utils/formatDate';
 
 const METHOD_LABELS = {
   qr_static: 'Static QR',
@@ -42,6 +42,7 @@ const getCurrentPosition = () =>
 
 export default function CheckIn() {
   const [history, setHistory] = useState([]);
+  const [selectedDate, setSelectedDate] = useState('');
   const [historyLoading, setHistoryLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
@@ -415,14 +416,54 @@ export default function CheckIn() {
             Loading attendance history...
           </div>
         ) : (
-          <DataTable
-            data={history}
-            columns={columns}
-            pageSize={10}
-            searchPlaceholder="Search by date or method..."
-            exportFileName="my-attendance"
-            emptyMessage="No attendance records yet."
-          />
+          (() => {
+            const filteredHistory = selectedDate
+              ? history.filter((r) => r.dateKey === selectedDate)
+              : history;
+            return (
+              <div className="space-y-3">
+                <div className={`${theme.components.card} flex flex-wrap items-center justify-between gap-3 p-4`}>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      Day-Wise Filter
+                    </label>
+                    <input
+                      type="date"
+                      value={selectedDate}
+                      onChange={(e) => setSelectedDate(e.target.value)}
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDate(formatISTDateForInput(new Date()))}
+                      className={theme.components.buttonSecondary}
+                    >
+                      Today
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDate('')}
+                      className={theme.components.buttonSecondary}
+                    >
+                      All Days
+                    </button>
+                  </div>
+                  <span className="text-xs text-slate-500">
+                    Showing {filteredHistory.length} of {history.length} record{history.length === 1 ? '' : 's'}
+                  </span>
+                </div>
+
+                <DataTable
+                  data={filteredHistory}
+                  columns={columns}
+                  pageSize={10}
+                  searchPlaceholder="Search by date or method..."
+                  exportFileName="my-attendance"
+                  emptyMessage="No attendance records yet."
+                />
+              </div>
+            );
+          })()
         )}
       </section>
     </main>

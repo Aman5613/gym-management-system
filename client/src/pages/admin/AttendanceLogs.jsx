@@ -6,7 +6,7 @@ import DataTable from '../../components/DataTable';
 import Modal from '../../components/Modal';
 import { useAuth } from '../../context/AuthContext';
 import theme from '../../theme/theme';
-import { formatISTDateTime } from '../../utils/formatDate';
+import { formatISTDateForInput, formatISTDateTime } from '../../utils/formatDate';
 
 const METHOD_LABELS = {
   qr_static: 'Static QR',
@@ -22,6 +22,7 @@ const getMethodBadgeClass = (method) => {
 export default function AttendanceLogs() {
   const { user } = useAuth();
   const [logs, setLogs] = useState([]);
+  const [selectedDate, setSelectedDate] = useState('');
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState({ type: '', message: '', warning: '' });
 
@@ -223,14 +224,52 @@ export default function AttendanceLogs() {
           Loading attendance logs...
         </div>
       ) : (
-        <DataTable
-          data={logs}
-          columns={columns}
-          pageSize={10}
-          searchPlaceholder="Search by member, role, method, or marked by..."
-          exportFileName="attendance-logs"
-          emptyMessage="No attendance records found."
-        />
+        (() => {
+          const filteredLogs = selectedDate ? logs.filter((r) => r.dateKey === selectedDate) : logs;
+          return (
+            <div className="space-y-3">
+              <div className={`${theme.components.card} flex flex-wrap items-center justify-between gap-3 p-4`}>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Day-Wise Filter
+                  </label>
+                  <input
+                    type="date"
+                    value={selectedDate}
+                    onChange={(e) => setSelectedDate(e.target.value)}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDate(formatISTDateForInput(new Date()))}
+                    className={theme.components.buttonSecondary}
+                  >
+                    Today
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDate('')}
+                    className={theme.components.buttonSecondary}
+                  >
+                    All Days
+                  </button>
+                </div>
+                <span className="text-xs text-slate-500">
+                  Showing {filteredLogs.length} of {logs.length} record{logs.length === 1 ? '' : 's'}
+                </span>
+              </div>
+
+              <DataTable
+                data={filteredLogs}
+                columns={columns}
+                pageSize={10}
+                searchPlaceholder="Search by member, role, method, or marked by..."
+                exportFileName="attendance-logs"
+                emptyMessage="No attendance records found."
+              />
+            </div>
+          );
+        })()
       )}
 
       <Modal

@@ -16,6 +16,8 @@ const { buildUpiLink } = require('../utils/upiQr');
 const {
   sendPackagePurchaseEmail,
   sendReferralBonusEmail,
+  sendPaymentSubmittedEmail,
+  sendPaymentRejectedEmail,
 } = require('../utils/emailTemplates');
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -609,6 +611,26 @@ exports.submitProof = async (req, res, next) => {
     payment.status = 'pending_verification';
     await payment.save();
 
+    Promise.resolve().then(async () => {
+      try {
+        const [member, pkg] = await Promise.all([
+          User.findById(payment.userId).select('name email'),
+          Package.findById(payment.packageId).select('name'),
+        ]);
+        if (member && member.email) {
+          await sendPaymentSubmittedEmail({
+            to: member.email,
+            name: member.name,
+            packageName: pkg?.name,
+            amountPaid: payment.finalPaid,
+            utrNumber: payment.utrNumber,
+          });
+        }
+      } catch (err) {
+        console.error('Non-blocking payment submitted email error:', err.message);
+      }
+    });
+
     return res.json({
       success: true,
       message: 'Payment proof submitted for verification',
@@ -797,6 +819,25 @@ exports.rejectPayment = async (req, res, next) => {
       doc.verifiedBy = req.user._id;
       await doc.save(opts);
       return doc;
+    });
+
+    Promise.resolve().then(async () => {
+      try {
+        const [member, pkg] = await Promise.all([
+          User.findById(payment.userId).select('name email'),
+          Package.findById(payment.packageId).select('name'),
+        ]);
+        if (member && member.email) {
+          await sendPaymentRejectedEmail({
+            to: member.email,
+            name: member.name,
+            packageName: pkg?.name,
+            reason,
+          });
+        }
+      } catch (err) {
+        console.error('Non-blocking payment rejected email error:', err.message);
+      }
     });
 
     return res.json({

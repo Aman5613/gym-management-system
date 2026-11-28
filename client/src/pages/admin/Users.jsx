@@ -147,13 +147,21 @@ export default function Users() {
     {
       header: 'Subscription',
       accessor: 'subscriptionStatus',
-      exportValue: (row) =>
-        row.role === 'member' ? row.subscriptionStatus || 'none' : 'N/A',
+      exportValue: (row) => {
+        if (row.role !== 'member') return 'N/A';
+        const status = row.subscriptionStatus || 'none';
+        return row.activePackageName ? `${row.activePackageName} (${status})` : status;
+      },
       render: (row) => {
         if (row.role !== 'member') return <span className="text-slate-400">N/A</span>;
         const subStatus = row.subscriptionStatus || 'none';
         return (
           <div className="flex flex-col">
+            {row.activePackageName && (
+              <span className="mb-0.5 text-xs font-semibold text-slate-800">
+                {row.activePackageName}
+              </span>
+            )}
             <span
               className={`${theme.components.badge} w-fit capitalize ${
                 SUB_BADGE_MAP[subStatus] || SUB_BADGE_MAP.none

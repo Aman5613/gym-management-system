@@ -13,6 +13,7 @@ import Packages from './pages/admin/Packages';
 import Payments from './pages/admin/Payments';
 import Settings from './pages/admin/Settings';
 import Users from './pages/admin/Users';
+import WalkInDesk from './pages/admin/WalkInDesk';
 import CompleteProfile from './pages/auth/CompleteProfile';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
@@ -130,6 +131,16 @@ function AppShell() {
               <ProtectedRoute allowedRoles={['admin', 'staff']}>
                 <DashboardLayout>
                   <Payments />
+                </DashboardLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/walkin"
+            element={
+              <ProtectedRoute allowedRoles={['admin', 'staff']}>
+                <DashboardLayout>
+                  <WalkInDesk />
                 </DashboardLayout>
               </ProtectedRoute>
             }
