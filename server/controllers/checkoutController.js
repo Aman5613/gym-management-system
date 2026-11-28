@@ -96,11 +96,11 @@ const calculateCheckoutPricing = async (
   let couponDiscount = 0;
 
   if (couponCode && String(couponCode).trim()) {
-    const result = await validateCouponForUser(
-      String(couponCode).trim(),
+    const result = await validateCouponForUser({
+      code: String(couponCode).trim(),
       userId,
-      baseAmount
-    );
+      orderAmount: baseAmount,
+    });
     coupon = result.coupon || null;
     couponDiscount = Number(result.discount ?? result.discountAmount ?? 0);
   }

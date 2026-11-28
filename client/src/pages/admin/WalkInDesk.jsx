@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, QrCode, RefreshCw, UserCheck, UserPlus } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { confirmAdminWalkin, createAdminWalkin } from '../../apis/checkoutApi';
+import { validateCoupon } from '../../apis/couponApi';
 import { getPackages } from '../../apis/packageApi';
 import { createUser, getUsers } from '../../apis/userApi';
 import theme from '../../theme/theme';
@@ -29,6 +30,8 @@ export default function WalkInDesk() {
   const [selectedUserId, setSelectedUserId] = useState('');
   const [packageId, setPackageId] = useState('');
   const [couponCode, setCouponCode] = useState('');
+  const [couponInfo, setCouponInfo] = useState(null);
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
   const [useWallet, setUseWallet] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
@@ -70,8 +73,31 @@ export default function WalkInDesk() {
     setSelectedUserId('');
     setPackageId('');
     setCouponCode('');
+    setCouponInfo(null);
     setUseWallet(false);
     setWalkinSession(null);
+  };
+
+  const handleApplyCoupon = async () => {
+    setError('');
+    setCouponInfo(null);
+    if (!packageId) {
+      setError('Please select a package before applying a coupon.');
+      return;
+    }
+    if (!couponCode.trim()) {
+      setError('Please enter a coupon code.');
+      return;
+    }
+    setCheckingCoupon(true);
+    try {
+      const res = await validateCoupon({ code: couponCode.trim(), packageId });
+      setCouponInfo(res);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Invalid coupon code.');
+    } finally {
+      setCheckingCoupon(false);
+    }
   };
 
   const handleGenerateWalkin = async (e) => {
@@ -139,6 +165,9 @@ export default function WalkInDesk() {
         setWalkinSession({
           paymentId: payment?._id || payment?.id,
           upiLink: data.upiLink || payment?.upiLink || '',
+          baseAmount: payment?.baseAmount ?? selectedPkg?.price ?? 0,
+          couponDiscount: payment?.couponDiscount ?? 0,
+          walletUsed: payment?.walletUsed ?? 0,
           finalPaid: payment?.finalPaid ?? data.finalPaid ?? 0,
           memberName: targetMemberName,
           packageName: selectedPkg?.name || 'Membership Package',
@@ -352,14 +381,32 @@ export default function WalkInDesk() {
               <label className="mb-1 block text-sm font-medium text-slate-700">
                 Coupon Code <span className="text-xs font-normal text-slate-400">(Optional)</span>
               </label>
-              <input
-                type="text"
-                value={couponCode}
-                onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                className={theme.components.input}
-                placeholder="e.g. WELCOME10"
-                disabled={submitting || Boolean(walkinSession)}
-              />
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={couponCode}
+                  onChange={(e) => {
+                    setCouponCode(e.target.value.toUpperCase());
+                    setCouponInfo(null);
+                  }}
+                  className={theme.components.input}
+                  placeholder="e.g. WELCOME10"
+                  disabled={submitting || Boolean(walkinSession)}
+                />
+                <button
+                  type="button"
+                  onClick={handleApplyCoupon}
+                  disabled={checkingCoupon || submitting || Boolean(walkinSession) || !couponCode.trim()}
+                  className={`${theme.components.buttonSecondary} shrink-0`}
+                >
+                  {checkingCoupon ? 'Checking...' : 'Apply'}
+                </button>
+              </div>
+              {couponInfo && (
+                <p className="mt-1.5 text-xs font-medium text-emerald-700">
+                  Coupon {couponInfo.code} applied: -{formatCurrency(couponInfo.discountAmount)} off!
+                </p>
+              )}
             </div>
 
             {mode === 'existing' && (
@@ -419,8 +466,29 @@ export default function WalkInDesk() {
                 <p className="text-sm text-slate-500">{walkinSession.packageName}</p>
               </div>
 
-              <div className="mx-auto inline-flex rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <QRCodeSVG value={walkinSession.upiLink} size={220} />
+              {walkinSession.finalPaid > 0 && walkinSession.upiLink ? (
+                <div className="mx-auto inline-flex rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <QRCodeSVG value={walkinSession.upiLink} size={220} />
+                </div>
+              ) : null}
+
+              <div className="space-y-1 rounded-lg bg-stone-50 p-3 text-xs text-slate-600">
+                <div className="flex justify-between">
+                  <span>Base Price</span>
+                  <span>{formatCurrency(walkinSession.baseAmount)}</span>
+                </div>
+                {walkinSession.couponDiscount > 0 && (
+                  <div className="flex justify-between text-emerald-700">
+                    <span>Coupon Discount</span>
+                    <span>-{formatCurrency(walkinSession.couponDiscount)}</span>
+                  </div>
+                )}
+                {walkinSession.walletUsed > 0 && (
+                  <div className="flex justify-between text-teal-700">
+                    <span>Wallet Used</span>
+                    <span>-{formatCurrency(walkinSession.walletUsed)}</span>
+                  </div>
+                )}
               </div>
 
               <div>
