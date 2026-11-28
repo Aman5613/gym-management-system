@@ -1,4 +1,4 @@
-import { LayoutDashboard, LogOut, User } from 'lucide-react';
+import { LayoutDashboard, LogOut, QrCode, User } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { getRoleHomePath, useAuth } from '../context/AuthContext';
 import theme from '../theme/theme';
@@ -25,21 +25,26 @@ export default function Navbar() {
           </span>
         </Link>
 
-        <nav className="flex flex-wrap items-center gap-4 text-sm font-medium text-slate-600">
-          <Link to="/" className="transition hover:text-teal-700">
-            Home
-          </Link>
+        <nav className="flex flex-wrap items-center gap-3 text-sm font-medium text-slate-600">
           {user ? (
             isPublicPage || user.role === 'admin' ? (
               <>
                 {user.isProfileComplete !== false && (
-                  <Link
-                    to={getRoleHomePath(user.role)}
-                    className={theme.components.buttonPrimary}
-                  >
-                    <LayoutDashboard className="h-4 w-4" />
-                    Dashboard
-                  </Link>
+                  <>
+                    {user.role !== 'admin' && (
+                      <Link to="/checkin" className={theme.components.buttonSecondary}>
+                        <QrCode className="h-4 w-4 text-teal-700" />
+                        Check-In
+                      </Link>
+                    )}
+                    <Link
+                      to={getRoleHomePath(user.role)}
+                      className={theme.components.buttonPrimary}
+                    >
+                      <LayoutDashboard className="h-4 w-4" />
+                      Dashboard
+                    </Link>
+                  </>
                 )}
                 <button
                   type="button"

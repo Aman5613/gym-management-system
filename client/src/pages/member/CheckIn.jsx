@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Html5QrcodeScanner } from 'html5-qrcode';
-import { ChevronDown, ChevronUp, KeyRound, MapPin, QrCode } from 'lucide-react';
+import { Html5Qrcode } from 'html5-qrcode';
+import { Camera, CameraOff, ChevronDown, ChevronUp, KeyRound, MapPin, QrCode } from 'lucide-react';
 import { getMyAttendance, scanAttendance } from '../../apis/attendanceApi';
 import DataTable from '../../components/DataTable';
 import theme from '../../theme/theme';
@@ -47,8 +47,13 @@ export default function CheckIn() {
   // Collapsible manual QR fallback
   const [manualOpen, setManualOpen] = useState(false);
   const [manualToken, setManualToken] = useState('');
+  const [cameraActive, setCameraActive] = useState(false);
+  const [cameraStarting, setCameraStarting] = useState(false);
+  const [cameraError, setCameraError] = useState('');
 
   const processingRef = useRef(false);
+  const scannerRef = useRef(null);
+  const submitRef = useRef(null);
 
   const loadHistory = useCallback(async () => {
     setHistoryLoading(true);
@@ -108,25 +113,88 @@ export default function CheckIn() {
   );
 
   useEffect(() => {
-    const scanner = new Html5QrcodeScanner(
-      'door-qr-reader',
-      { fps: 10, qrbox: { width: 240, height: 240 } },
-      false
-    );
-
-    scanner.render(
-      (decodedText) => {
-        submitQrCheckIn(decodedText);
-      },
-      () => {
-        // Ignore per-frame scan misses
-      }
-    );
-
-    return () => {
-      scanner.clear().catch(() => {});
-    };
+    submitRef.current = submitQrCheckIn;
   }, [submitQrCheckIn]);
+
+  const stopCamera = useCallback(async () => {
+    const instance = scannerRef.current;
+    if (!instance) return;
+    try {
+      if (instance.isScanning) {
+        await instance.stop();
+      }
+      await instance.clear();
+    } catch {
+      // Ignore cleanup errors
+    } finally {
+      scannerRef.current = null;
+      setCameraActive(false);
+    }
+  }, []);
+
+  const startCamera = useCallback(async () => {
+    if (cameraStarting || cameraActive) return;
+    setCameraError('');
+
+    if (!window.isSecureContext) {
+      setCameraError('Camera requires HTTPS or localhost. Please open the site over HTTPS.');
+      return;
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError('Camera API is not supported in this browser.');
+      return;
+    }
+
+    setCameraStarting(true);
+    try {
+      await stopCamera();
+
+      // Explicitly request camera permission from the browser first
+      let tempStream = null;
+      try {
+        tempStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' },
+        });
+      } catch {
+        tempStream = await navigator.mediaDevices.getUserMedia({ video: true });
+      }
+      tempStream.getTracks().forEach((track) => track.stop());
+
+      const html5Qr = new Html5Qrcode('door-qr-reader');
+      scannerRef.current = html5Qr;
+
+      const config = { fps: 10, qrbox: { width: 240, height: 240 } };
+      const onScanSuccess = (decodedText) => {
+        submitRef.current?.(decodedText);
+      };
+
+      try {
+        await html5Qr.start({ facingMode: 'environment' }, config, onScanSuccess, () => {});
+      } catch {
+        const cameras = await Html5Qrcode.getCameras();
+        if (!cameras || cameras.length === 0) {
+          throw new Error('No camera found on this device.');
+        }
+        await html5Qr.start(cameras[0].id, config, onScanSuccess, () => {});
+      }
+
+      setCameraActive(true);
+    } catch (err) {
+      setCameraError(
+        err?.message || 'Unable to open camera. Please allow camera permission in your browser.'
+      );
+      await stopCamera();
+    } finally {
+      setCameraStarting(false);
+    }
+  }, [cameraActive, cameraStarting, stopCamera]);
+
+  useEffect(() => {
+    return () => {
+      stopCamera();
+    };
+  }, [stopCamera]);
 
   const handleManualSubmit = (e) => {
     e.preventDefault();
@@ -215,22 +283,55 @@ export default function CheckIn() {
       )}
 
       <div className={`${theme.components.card} p-6`}>
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <QrCode className="h-5 w-5 text-indigo-600" />
-            <h2 className="text-base font-semibold text-slate-900">Scan Door QR Code</h2>
+            <QrCode className="h-5 w-5 text-teal-600" />
+            <h2 className="text-base font-semibold text-slate-800">Scan Door QR Code</h2>
           </div>
-          {submitting && (
-            <span className="text-xs font-medium text-indigo-600">
-              Verifying location & marking attendance...
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            {submitting && (
+              <span className="text-xs font-medium text-teal-700">
+                Verifying location & marking attendance...
+              </span>
+            )}
+            {cameraActive ? (
+              <button
+                type="button"
+                onClick={stopCamera}
+                className={theme.components.buttonSecondary}
+              >
+                <CameraOff className="h-4 w-4" />
+                Stop Camera
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={startCamera}
+                disabled={cameraStarting}
+                className={theme.components.buttonPrimary}
+              >
+                <Camera className="h-4 w-4" />
+                {cameraStarting ? 'Opening Camera...' : 'Open Camera'}
+              </button>
+            )}
+          </div>
         </div>
+
+        {cameraError && (
+          <div className={`mb-4 rounded-lg px-4 py-3 text-sm ${theme.colors.status.danger}`}>
+            {cameraError}
+          </div>
+        )}
 
         <div
           id="door-qr-reader"
-          className="mx-auto max-w-md overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2"
+          className="mx-auto min-h-[260px] max-w-md overflow-hidden rounded-xl border border-stone-200 bg-stone-50 p-2"
         />
+        {!cameraActive && !cameraStarting && (
+          <p className="mt-2 text-center text-xs text-slate-500">
+            Click <strong>Open Camera</strong> to scan the gym entrance QR code.
+          </p>
+        )}
 
         <div className="mt-5 border-t border-slate-200 pt-4">
           <button

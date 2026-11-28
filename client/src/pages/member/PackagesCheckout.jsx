@@ -9,6 +9,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
+import { getMemberAnalytics } from '../../apis/analyticsApi';
 import {
   initiateCheckout,
   previewCheckout,
@@ -26,6 +27,8 @@ export default function PackagesCheckout() {
   const availableBalance = Number(wallet?.balance || 0);
 
   const [packages, setPackages] = useState([]);
+  const [activeSubscription, setActiveSubscription] = useState(null);
+  const [daysLeft, setDaysLeft] = useState(0);
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
 
@@ -47,8 +50,13 @@ export default function PackagesCheckout() {
 
   const loadPackages = useCallback(async () => {
     try {
-      const data = await getPackages(true);
-      setPackages(data.packages || []);
+      const [pkgRes, analyticsRes] = await Promise.all([
+        getPackages(true),
+        getMemberAnalytics().catch(() => null),
+      ]);
+      setPackages(pkgRes.packages || []);
+      setActiveSubscription(analyticsRes?.activeSubscription || null);
+      setDaysLeft(analyticsRes?.daysLeft ?? 0);
     } catch (err) {
       setFeedback({
         type: 'error',
@@ -233,6 +241,36 @@ export default function PackagesCheckout() {
         </div>
       )}
 
+      {activeSubscription && (
+        <div className={`${theme.components.card} border-l-4 border-l-teal-600 p-5`}>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <div className="rounded-lg bg-emerald-50 p-2 text-emerald-600">
+                <CheckCircle2 className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-semibold text-slate-800">
+                    Current Active Plan: {activeSubscription.packageId?.name || 'Membership'}
+                  </h2>
+                  <span className={`${theme.components.badge} ${theme.colors.status.success}`}>
+                    Active
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-slate-500">
+                  Valid from{' '}
+                  {new Date(activeSubscription.startDate).toLocaleDateString('en-IN')} to{' '}
+                  {new Date(activeSubscription.endDate).toLocaleDateString('en-IN')}
+                </p>
+              </div>
+            </div>
+            <div className="rounded-lg bg-teal-50 px-3 py-1.5 text-center">
+              <p className="text-xs font-medium text-teal-700">{daysLeft} days left</p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {loading ? (
         <div className={`${theme.components.card} p-8 text-center text-sm text-slate-500`}>
           Loading active packages...
@@ -243,20 +281,38 @@ export default function PackagesCheckout() {
         </div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {packages.map((pkg) => (
-            <div key={pkg._id} className={`${theme.components.card} flex flex-col justify-between p-6`}>
+          {packages.map((pkg) => {
+            const isCurrentActive =
+              activeSubscription &&
+              (activeSubscription.packageId?._id === pkg._id ||
+                activeSubscription.packageId === pkg._id);
+
+            return (
+            <div
+              key={pkg._id}
+              className={`${theme.components.card} flex flex-col justify-between p-6 ${
+                isCurrentActive ? 'ring-2 ring-teal-500/40' : ''
+              }`}
+            >
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="rounded-lg bg-indigo-50 p-2 text-indigo-600">
+                    <div className="rounded-lg bg-teal-50 p-2 text-teal-700">
                       <PackageIcon className="h-5 w-5" />
                     </div>
                     <div>
-                      <h2 className="text-lg font-semibold text-slate-900">{pkg.name}</h2>
+                      <div className="flex items-center gap-2">
+                        <h2 className="text-lg font-semibold text-slate-900">{pkg.name}</h2>
+                        {isCurrentActive && (
+                          <span className={`${theme.components.badge} ${theme.colors.status.success}`}>
+                            Active Plan
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs font-medium text-slate-500">{pkg.durationDays} days</p>
                     </div>
                   </div>
-                  <span className="text-xl font-bold text-indigo-600">
+                  <span className="text-xl font-bold text-teal-700">
                     {formatCurrency(pkg.price)}
                   </span>
                 </div>
@@ -282,10 +338,11 @@ export default function PackagesCheckout() {
                 onClick={() => openCheckoutModal(pkg)}
                 className={`${theme.components.buttonPrimary} mt-6 w-full`}
               >
-                Select & Checkout
+                {isCurrentActive ? 'Extend / Renew Plan' : 'Select & Checkout'}
               </button>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

@@ -4,7 +4,6 @@ import {
   ClipboardCheck,
   CreditCard,
   Dumbbell,
-  ExternalLink,
   Gift,
   LayoutDashboard,
   LogOut,
@@ -35,7 +34,6 @@ const ROLE_LINKS = {
     { to: '/admin/plans', label: 'Plans', icon: Dumbbell },
     { to: '/admin/settings', label: 'Settings', icon: Settings },
     { to: '/admin/profile', label: 'Profile', icon: User },
-    { to: '/', label: 'View Public Page', icon: ExternalLink, end: true },
   ],
   member: [
     { to: '/member', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -46,7 +44,6 @@ const ROLE_LINKS = {
     { to: '/member/plans', label: 'My Plans', icon: Dumbbell },
     { to: '/referrals', label: 'Referrals', icon: Gift },
     { to: '/profile', label: 'Profile', icon: User },
-    { to: '/', label: 'View Public Page', icon: ExternalLink, end: true },
   ],
   staff: [
     { to: '/staff', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -58,7 +55,6 @@ const ROLE_LINKS = {
     { to: '/checkin', label: 'Scan QR', icon: ScanLine },
     { to: '/referrals', label: 'Referrals', icon: Gift },
     { to: '/profile', label: 'Profile', icon: User },
-    { to: '/', label: 'View Public Page', icon: ExternalLink, end: true },
   ],
   trainer: [
     { to: '/trainer', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -69,7 +65,6 @@ const ROLE_LINKS = {
     { to: '/checkin', label: 'Scan QR', icon: ScanLine },
     { to: '/referrals', label: 'Referrals', icon: Gift },
     { to: '/profile', label: 'Profile', icon: User },
-    { to: '/', label: 'View Public Page', icon: ExternalLink, end: true },
   ],
 };
 
@@ -180,9 +175,15 @@ export default function DashboardLayout({ children }) {
             <Menu className="h-4 w-4" />
             Menu
           </button>
-          <Link to="/" className="text-xs font-medium text-teal-700 hover:underline">
-            Public Page →
-          </Link>
+          {role !== 'admin' && (
+            <Link
+              to="/checkin"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-medium text-teal-700 hover:bg-teal-100"
+            >
+              <ScanLine className="h-3.5 w-3.5" />
+              Check-In
+            </Link>
+          )}
         </header>
         <div className="flex-1">{children}</div>
       </div>
