@@ -1,0 +1,16 @@
+{
+  "name": "gym-management-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Monolithic MERN Gym Management System",
+  "scripts": {
+    "dev": "concurrently -n SERVER,CLIENT -c blue,green \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
+    "build": "npm --prefix client run build",
+    "start": "node server/server.js",
+    "seed:admin": "node server/utils/seedAdmin.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
