@@ -4,6 +4,7 @@ import { assignTrainer, createUser, getTrainers, getUsers } from '../../apis/use
 import DataTable from '../../components/DataTable';
 import Modal from '../../components/Modal';
 import theme from '../../theme/theme';
+import { formatISTDate } from '../../utils/formatDate';
 
 const SUB_BADGE_MAP = {
   active: theme.colors.status.success,
@@ -123,7 +124,7 @@ export default function Members() {
             </span>
             {row.subscriptionEndDate && (
               <span className="mt-0.5 text-xs text-slate-500">
-                Ends {new Date(row.subscriptionEndDate).toLocaleDateString()}
+                Ends {formatISTDate(row.subscriptionEndDate)}
               </span>
             )}
           </div>
@@ -153,8 +154,8 @@ export default function Members() {
     {
       header: 'Joined',
       accessor: 'createdAt',
-      exportValue: (row) => new Date(row.createdAt).toLocaleDateString(),
-      render: (row) => new Date(row.createdAt).toLocaleDateString(),
+      exportValue: (row) => (row.createdAt ? formatISTDate(row.createdAt) : ''),
+      render: (row) => formatISTDate(row.createdAt),
     },
   ];
 

@@ -4,6 +4,7 @@ import { getMyPayments, getMyWalletTransactions } from '../../apis/checkoutApi';
 import DataTable from '../../components/DataTable';
 import { useAuth } from '../../context/AuthContext';
 import theme from '../../theme/theme';
+import { formatISTDateTime } from '../../utils/formatDate';
 
 const formatCurrency = (val) => `₹${Number(val || 0).toFixed(2)}`;
 
@@ -58,8 +59,8 @@ export default function Wallet() {
     {
       header: 'Date',
       accessor: 'createdAt',
-      exportValue: (row) => (row.createdAt ? new Date(row.createdAt).toLocaleString() : ''),
-      render: (row) => (row.createdAt ? new Date(row.createdAt).toLocaleString() : '—'),
+      exportValue: (row) => (row.createdAt ? formatISTDateTime(row.createdAt) : ''),
+      render: (row) => formatISTDateTime(row.createdAt),
     },
     {
       header: 'Type',
@@ -101,8 +102,8 @@ export default function Wallet() {
     {
       header: 'Date',
       accessor: 'createdAt',
-      exportValue: (row) => (row.createdAt ? new Date(row.createdAt).toLocaleString() : ''),
-      render: (row) => (row.createdAt ? new Date(row.createdAt).toLocaleString() : '—'),
+      exportValue: (row) => (row.createdAt ? formatISTDateTime(row.createdAt) : ''),
+      render: (row) => formatISTDateTime(row.createdAt),
     },
     {
       header: 'Package',

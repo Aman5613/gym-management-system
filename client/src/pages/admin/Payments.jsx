@@ -13,6 +13,7 @@ import { getUsers } from '../../apis/userApi';
 import DataTable from '../../components/DataTable';
 import Modal from '../../components/Modal';
 import theme from '../../theme/theme';
+import { formatISTDateTime } from '../../utils/formatDate';
 
 const STATUS_FILTERS = [
   { value: 'all', label: 'All' },
@@ -203,8 +204,8 @@ export default function Payments() {
     {
       header: 'Date',
       accessor: 'createdAt',
-      exportValue: (row) => (row.createdAt ? new Date(row.createdAt).toLocaleString() : ''),
-      render: (row) => (row.createdAt ? new Date(row.createdAt).toLocaleString() : '—'),
+      exportValue: (row) => (row.createdAt ? formatISTDateTime(row.createdAt) : ''),
+      render: (row) => formatISTDateTime(row.createdAt),
     },
     {
       header: 'Member',

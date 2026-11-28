@@ -6,12 +6,11 @@ const Subscription = require('../models/Subscription');
 const SystemSetting = require('../models/SystemSetting');
 const User = require('../models/User');
 const { calculateDistanceMeters } = require('../utils/geoDistance');
+const { getISTDateKey } = require('../utils/istTime');
 
 const { DEFAULT_SETTINGS } = SystemSetting;
 
 const getJwtSecret = () => process.env.JWT_SECRET || 'secret';
-
-const getTodayDateKey = () => new Date().toISOString().slice(0, 10);
 
 const getStaticDoorToken = () =>
   'GYM_DOOR_STATIC_' +
@@ -166,7 +165,7 @@ exports.scanAttendance = async (req, res, next) => {
       }
     }
 
-    const dateKey = getTodayDateKey();
+    const dateKey = getISTDateKey();
     const existing = await Attendance.findOne({
       userId: req.user._id,
       dateKey,
@@ -238,7 +237,7 @@ exports.manualAttendance = async (req, res, next) => {
       }
     }
 
-    const dateKey = getTodayDateKey();
+    const dateKey = getISTDateKey();
     const existing = await Attendance.findOne({
       userId: targetUser._id,
       dateKey,

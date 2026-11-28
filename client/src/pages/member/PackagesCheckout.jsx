@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { getMemberAnalytics } from '../../apis/analyticsApi';
+import { formatISTDate } from '../../utils/formatDate';
 import {
   initiateCheckout,
   previewCheckout,
@@ -259,8 +260,8 @@ export default function PackagesCheckout() {
                 </div>
                 <p className="mt-1 text-xs text-slate-500">
                   Valid from{' '}
-                  {new Date(activeSubscription.startDate).toLocaleDateString('en-IN')} to{' '}
-                  {new Date(activeSubscription.endDate).toLocaleDateString('en-IN')}
+                  {formatISTDate(activeSubscription.startDate)} to{' '}
+                  {formatISTDate(activeSubscription.endDate)}
                 </p>
               </div>
             </div>

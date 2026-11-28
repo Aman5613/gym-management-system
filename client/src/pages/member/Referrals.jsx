@@ -3,6 +3,7 @@ import { Check, Copy, Users, Wallet } from 'lucide-react';
 import { getMyReferrals } from '../../apis/authApi';
 import DataTable from '../../components/DataTable';
 import theme from '../../theme/theme';
+import { formatISTDate } from '../../utils/formatDate';
 
 export default function Referrals() {
   const [referralCode, setReferralCode] = useState('');
@@ -57,8 +58,8 @@ export default function Referrals() {
     {
       header: 'Joined',
       accessor: 'createdAt',
-      exportValue: (row) => new Date(row.createdAt).toLocaleDateString(),
-      render: (row) => new Date(row.createdAt).toLocaleDateString(),
+      exportValue: (row) => (row.createdAt ? formatISTDate(row.createdAt) : ''),
+      render: (row) => formatISTDate(row.createdAt),
     },
   ];
 

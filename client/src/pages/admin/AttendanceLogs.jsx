@@ -6,6 +6,7 @@ import DataTable from '../../components/DataTable';
 import Modal from '../../components/Modal';
 import { useAuth } from '../../context/AuthContext';
 import theme from '../../theme/theme';
+import { formatISTDateTime } from '../../utils/formatDate';
 
 const METHOD_LABELS = {
   qr_static: 'Static QR',
@@ -166,11 +167,11 @@ export default function AttendanceLogs() {
       accessor: 'checkInTime',
       exportValue: (row) => {
         const dt = row.checkInTime || row.createdAt;
-        return dt ? new Date(dt).toLocaleString() : '';
+        return dt ? formatISTDateTime(dt) : '';
       },
       render: (row) => {
         const dt = row.checkInTime || row.createdAt;
-        return dt ? new Date(dt).toLocaleString() : '—';
+        return formatISTDateTime(dt);
       },
     },
   ];

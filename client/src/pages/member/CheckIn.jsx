@@ -3,7 +3,9 @@ import { Html5Qrcode } from 'html5-qrcode';
 import { Camera, CameraOff, ChevronDown, ChevronUp, KeyRound, MapPin, QrCode } from 'lucide-react';
 import { getMyAttendance, scanAttendance } from '../../apis/attendanceApi';
 import DataTable from '../../components/DataTable';
+import Modal from '../../components/Modal';
 import theme from '../../theme/theme';
+import { formatISTDateTime } from '../../utils/formatDate';
 
 const METHOD_LABELS = {
   qr_static: 'Static QR',
@@ -43,6 +45,8 @@ export default function CheckIn() {
   const [historyLoading, setHistoryLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
+  const [scanModalOpen, setScanModalOpen] = useState(false);
+  const [modalError, setModalError] = useState('');
 
   // Collapsible manual QR fallback
   const [manualOpen, setManualOpen] = useState(false);
@@ -74,48 +78,6 @@ export default function CheckIn() {
     loadHistory();
   }, [loadHistory]);
 
-  const submitQrCheckIn = useCallback(
-    async (rawToken) => {
-      const qrToken = String(rawToken || '').trim();
-      if (!qrToken) {
-        setFeedback({ type: 'error', message: 'QR code token is required.' });
-        return;
-      }
-      if (processingRef.current) return;
-
-      processingRef.current = true;
-      setSubmitting(true);
-      setFeedback({ type: '', message: '' });
-
-      try {
-        const { lat, lng } = await getCurrentPosition();
-        const res = await scanAttendance({ qrToken, lat, lng });
-        setFeedback({
-          type: 'success',
-          message: res.message || 'Attendance marked successfully!',
-        });
-        setManualToken('');
-        await loadHistory();
-      } catch (err) {
-        setFeedback({
-          type: 'error',
-          message:
-            err.response?.data?.message || err.message || 'Failed to mark attendance.',
-        });
-      } finally {
-        setSubmitting(false);
-        setTimeout(() => {
-          processingRef.current = false;
-        }, 1500);
-      }
-    },
-    [loadHistory]
-  );
-
-  useEffect(() => {
-    submitRef.current = submitQrCheckIn;
-  }, [submitQrCheckIn]);
-
   const stopCamera = useCallback(async () => {
     const instance = scannerRef.current;
     if (!instance) return;
@@ -131,6 +93,49 @@ export default function CheckIn() {
       setCameraActive(false);
     }
   }, []);
+
+  const submitQrCheckIn = useCallback(
+    async (rawToken) => {
+      const qrToken = String(rawToken || '').trim();
+      if (!qrToken) {
+        setModalError('QR code token is required.');
+        return;
+      }
+      if (processingRef.current) return;
+
+      processingRef.current = true;
+      setSubmitting(true);
+      setModalError('');
+      setFeedback({ type: '', message: '' });
+
+      try {
+        const { lat, lng } = await getCurrentPosition();
+        const res = await scanAttendance({ qrToken, lat, lng });
+        await stopCamera();
+        setScanModalOpen(false);
+        setFeedback({
+          type: 'success',
+          message: res.message || 'Attendance marked successfully!',
+        });
+        setManualToken('');
+        await loadHistory();
+      } catch (err) {
+        setModalError(
+          err.response?.data?.message || err.message || 'Failed to mark attendance.'
+        );
+      } finally {
+        setSubmitting(false);
+        setTimeout(() => {
+          processingRef.current = false;
+        }, 1500);
+      }
+    },
+    [loadHistory, stopCamera]
+  );
+
+  useEffect(() => {
+    submitRef.current = submitQrCheckIn;
+  }, [submitQrCheckIn]);
 
   const startCamera = useCallback(async () => {
     if (cameraStarting || cameraActive) return;
@@ -191,10 +196,33 @@ export default function CheckIn() {
   }, [cameraActive, cameraStarting, stopCamera]);
 
   useEffect(() => {
+    if (!scanModalOpen) {
+      stopCamera();
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      startCamera();
+    }, 100);
+
     return () => {
+      clearTimeout(timer);
       stopCamera();
     };
-  }, [stopCamera]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scanModalOpen]);
+
+  const handleOpenScanModal = () => {
+    setModalError('');
+    setCameraError('');
+    setManualOpen(false);
+    setScanModalOpen(true);
+  };
+
+  const handleCloseScanModal = async () => {
+    await stopCamera();
+    setScanModalOpen(false);
+  };
 
   const handleManualSubmit = (e) => {
     e.preventDefault();
@@ -212,11 +240,11 @@ export default function CheckIn() {
       accessor: 'checkInTime',
       exportValue: (row) => {
         const dt = row.checkInTime || row.createdAt;
-        return dt ? new Date(dt).toLocaleString() : '';
+        return dt ? formatISTDateTime(dt) : '';
       },
       render: (row) => {
         const dt = row.checkInTime || row.createdAt;
-        return dt ? new Date(dt).toLocaleString() : '—';
+        return formatISTDateTime(dt);
       },
     },
     {
@@ -264,12 +292,22 @@ export default function CheckIn() {
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Gym Check-In</h1>
-        <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
-          <MapPin className="h-4 w-4 text-indigo-600" />
-          Scan the entrance QR code. Your browser GPS is verified automatically.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Gym Check-In</h1>
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
+            <MapPin className="h-4 w-4 text-teal-600" />
+            Scan the entrance QR code. Your browser GPS is verified automatically.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleOpenScanModal}
+          className={theme.components.buttonPrimary}
+        >
+          <QrCode className="h-4 w-4" />
+          Mark Attendance
+        </button>
       </div>
 
       {feedback.message && (
@@ -282,18 +320,21 @@ export default function CheckIn() {
         </div>
       )}
 
-      <div className={`${theme.components.card} p-6`}>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <QrCode className="h-5 w-5 text-teal-600" />
-            <h2 className="text-base font-semibold text-slate-800">Scan Door QR Code</h2>
-          </div>
-          <div className="flex items-center gap-2">
-            {submitting && (
-              <span className="text-xs font-medium text-teal-700">
-                Verifying location & marking attendance...
-              </span>
-            )}
+      <Modal
+        isOpen={scanModalOpen}
+        onClose={handleCloseScanModal}
+        title="Scan Door QR Code"
+        maxWidth="max-w-lg"
+      >
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-slate-500">
+              {submitting
+                ? 'Verifying location & marking attendance...'
+                : cameraActive
+                ? 'Point your camera at the gym door QR code.'
+                : 'Starting camera...'}
+            </span>
             {cameraActive ? (
               <button
                 type="button"
@@ -311,60 +352,61 @@ export default function CheckIn() {
                 className={theme.components.buttonPrimary}
               >
                 <Camera className="h-4 w-4" />
-                {cameraStarting ? 'Opening Camera...' : 'Open Camera'}
+                {cameraStarting ? 'Opening...' : 'Retry Camera'}
               </button>
             )}
           </div>
-        </div>
 
-        {cameraError && (
-          <div className={`mb-4 rounded-lg px-4 py-3 text-sm ${theme.colors.status.danger}`}>
-            {cameraError}
-          </div>
-        )}
-
-        <div
-          id="door-qr-reader"
-          className="mx-auto min-h-[260px] max-w-md overflow-hidden rounded-xl border border-stone-200 bg-stone-50 p-2"
-        />
-        {!cameraActive && !cameraStarting && (
-          <p className="mt-2 text-center text-xs text-slate-500">
-            Click <strong>Open Camera</strong> to scan the gym entrance QR code.
-          </p>
-        )}
-
-        <div className="mt-5 border-t border-slate-200 pt-4">
-          <button
-            type="button"
-            onClick={() => setManualOpen((prev) => !prev)}
-            className="inline-flex items-center gap-2 text-sm font-medium text-indigo-600 hover:text-indigo-700"
-          >
-            <KeyRound className="h-4 w-4" />
-            Enter QR Code Manually
-            {manualOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-          </button>
-
-          {manualOpen && (
-            <form onSubmit={handleManualSubmit} className="mt-3 flex flex-col gap-2 sm:flex-row">
-              <input
-                type="text"
-                value={manualToken}
-                onChange={(e) => setManualToken(e.target.value)}
-                placeholder="Paste door QR token here..."
-                disabled={submitting}
-                className={theme.components.input}
-              />
-              <button
-                type="submit"
-                disabled={submitting || !manualToken.trim()}
-                className={`${theme.components.buttonPrimary} shrink-0`}
-              >
-                {submitting ? 'Checking In...' : 'Submit Check-In'}
-              </button>
-            </form>
+          {modalError && (
+            <div className={`rounded-lg px-4 py-3 text-sm ${theme.colors.status.danger}`}>
+              {modalError}
+            </div>
           )}
+
+          {cameraError && (
+            <div className={`rounded-lg px-4 py-3 text-sm ${theme.colors.status.danger}`}>
+              {cameraError}
+            </div>
+          )}
+
+          <div
+            id="door-qr-reader"
+            className="mx-auto min-h-[260px] w-full overflow-hidden rounded-xl border border-stone-200 bg-stone-50 p-2"
+          />
+
+          <div className="border-t border-stone-200 pt-3">
+            <button
+              type="button"
+              onClick={() => setManualOpen((prev) => !prev)}
+              className="inline-flex items-center gap-2 text-sm font-medium text-teal-700 hover:text-teal-800"
+            >
+              <KeyRound className="h-4 w-4" />
+              Enter QR Code Manually
+              {manualOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            </button>
+
+            {manualOpen && (
+              <form onSubmit={handleManualSubmit} className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <input
+                  type="text"
+                  value={manualToken}
+                  onChange={(e) => setManualToken(e.target.value)}
+                  placeholder="Paste door QR token here..."
+                  disabled={submitting}
+                  className={theme.components.input}
+                />
+                <button
+                  type="submit"
+                  disabled={submitting || !manualToken.trim()}
+                  className={`${theme.components.buttonPrimary} shrink-0`}
+                >
+                  {submitting ? 'Checking In...' : 'Submit Check-In'}
+                </button>
+              </form>
+            )}
+          </div>
         </div>
-      </div>
+      </Modal>
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold text-slate-900">My Attendance History</h2>

@@ -20,14 +20,9 @@ import { getAdminAnalytics } from '../../apis/analyticsApi';
 import DataTable from '../../components/DataTable';
 import { useAuth } from '../../context/AuthContext';
 import theme from '../../theme/theme';
+import { formatISTDate } from '../../utils/formatDate';
 
 const formatCurrency = (val) => `₹${Number(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-const formatDate = (val) => {
-  if (!val) return '—';
-  const d = new Date(val);
-  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-};
 
 const getDaysLeft = (row) => {
   if (typeof row?.daysLeft === 'number') return row.daysLeft;
@@ -182,8 +177,8 @@ export default function AdminDashboard() {
     {
       header: 'End Date',
       accessor: 'endDate',
-      exportValue: (row) => formatDate(row.endDate),
-      render: (row) => formatDate(row.endDate),
+      exportValue: (row) => formatISTDate(row.endDate),
+      render: (row) => formatISTDate(row.endDate),
     },
     {
       header: 'Days Left',

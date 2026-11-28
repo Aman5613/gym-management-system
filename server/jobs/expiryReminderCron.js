@@ -1,6 +1,7 @@
 const cron = require('node-cron');
 const Subscription = require('../models/Subscription');
 const { sendExpiryReminderEmail } = require('../utils/emailTemplates');
+const { getISTStartOfToday } = require('../utils/istTime');
 
 const REMINDER_DAYS = [7, 3, 1, 0];
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
@@ -9,12 +10,9 @@ let cronTask = null;
 
 const runExpiryReminderJob = async () => {
   try {
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
+    const startOfToday = getISTStartOfToday();
 
-    const sevenDaysFromNow = new Date(startOfToday);
-    sevenDaysFromNow.setDate(sevenDaysFromNow.getDate() + 7);
-    sevenDaysFromNow.setHours(23, 59, 59, 999);
+    const sevenDaysFromNow = new Date(startOfToday.getTime() + 8 * MS_PER_DAY - 1);
 
     // Mark past-due active subscriptions as expired
     const expiredResult = await Subscription.updateMany(
@@ -75,7 +73,9 @@ const runExpiryReminderJob = async () => {
 
 const startExpiryReminderCron = () => {
   if (!cronTask) {
-    cronTask = cron.schedule('0 9 * * *', runExpiryReminderJob);
+    cronTask = cron.schedule('0 9 * * *', runExpiryReminderJob, {
+      timezone: 'Asia/Kolkata',
+    });
   }
   return cronTask;
 };

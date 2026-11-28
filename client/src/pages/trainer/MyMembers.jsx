@@ -3,6 +3,7 @@ import { Dumbbell } from 'lucide-react';
 import { getMyMembers } from '../../apis/userApi';
 import DataTable from '../../components/DataTable';
 import theme from '../../theme/theme';
+import { formatISTDate } from '../../utils/formatDate';
 
 const SUB_BADGE_MAP = {
   active: theme.colors.status.success,
@@ -61,15 +62,14 @@ export default function MyMembers() {
       header: 'Subscription Ends',
       accessor: 'subscriptionEndDate',
       exportValue: (row) =>
-        row.subscriptionEndDate ? new Date(row.subscriptionEndDate).toLocaleDateString() : '—',
-      render: (row) =>
-        row.subscriptionEndDate ? new Date(row.subscriptionEndDate).toLocaleDateString() : '—',
+        row.subscriptionEndDate ? formatISTDate(row.subscriptionEndDate) : '—',
+      render: (row) => formatISTDate(row.subscriptionEndDate),
     },
     {
       header: 'Joined',
       accessor: 'createdAt',
-      exportValue: (row) => new Date(row.createdAt).toLocaleDateString(),
-      render: (row) => new Date(row.createdAt).toLocaleDateString(),
+      exportValue: (row) => (row.createdAt ? formatISTDate(row.createdAt) : ''),
+      render: (row) => formatISTDate(row.createdAt),
     },
   ];
 

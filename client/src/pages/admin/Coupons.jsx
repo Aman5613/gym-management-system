@@ -10,21 +10,15 @@ import {
 import DataTable from '../../components/DataTable';
 import Modal from '../../components/Modal';
 import theme from '../../theme/theme';
-
-const toDateInputValue = (dateVal) => {
-  if (!dateVal) return '';
-  const d = new Date(dateVal);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toISOString().slice(0, 10);
-};
+import { formatISTDate, formatISTDateForInput } from '../../utils/formatDate';
 
 const getDefaultDates = () => {
   const today = new Date();
   const nextMonth = new Date();
   nextMonth.setDate(today.getDate() + 30);
   return {
-    validFrom: toDateInputValue(today),
-    validUntil: toDateInputValue(nextMonth),
+    validFrom: formatISTDateForInput(today),
+    validUntil: formatISTDateForInput(nextMonth),
   };
 };
 
@@ -83,8 +77,8 @@ export default function Coupons() {
       discountValue: coupon.discountValue ?? '',
       maxDiscount: coupon.maxDiscount ?? '',
       minOrderAmount: coupon.minOrderAmount ?? 0,
-      validFrom: toDateInputValue(coupon.validFrom),
-      validUntil: toDateInputValue(coupon.validUntil),
+      validFrom: formatISTDateForInput(coupon.validFrom),
+      validUntil: formatISTDateForInput(coupon.validUntil),
       maxUses: coupon.maxUses ?? 100,
       perUserLimit: coupon.perUserLimit ?? 1,
     });
@@ -221,12 +215,12 @@ export default function Coupons() {
       accessor: 'validUntil',
       render: (row) => (
         <span className="text-xs text-slate-600">
-          {new Date(row.validFrom).toLocaleDateString()} –{' '}
-          {new Date(row.validUntil).toLocaleDateString()}
+          {formatISTDate(row.validFrom)} –{' '}
+          {formatISTDate(row.validUntil)}
         </span>
       ),
       exportValue: (row) =>
-        `${toDateInputValue(row.validFrom)} to ${toDateInputValue(row.validUntil)}`,
+        `${formatISTDateForInput(row.validFrom)} to ${formatISTDateForInput(row.validUntil)}`,
     },
     {
       header: 'Usage',

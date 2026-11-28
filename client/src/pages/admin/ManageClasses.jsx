@@ -6,6 +6,7 @@ import DataTable from '../../components/DataTable';
 import Modal from '../../components/Modal';
 import { useAuth } from '../../context/AuthContext';
 import theme from '../../theme/theme';
+import { formatISTDateTime } from '../../utils/formatDate';
 
 const EMPTY_FORM = {
   title: '',
@@ -150,8 +151,8 @@ export default function ManageClasses() {
     {
       header: 'Schedule',
       accessor: 'scheduleTime',
-      exportValue: (row) => new Date(row.scheduleTime).toLocaleString(),
-      render: (row) => new Date(row.scheduleTime).toLocaleString(),
+      exportValue: (row) => (row.scheduleTime ? formatISTDateTime(row.scheduleTime) : ''),
+      render: (row) => formatISTDateTime(row.scheduleTime),
     },
     {
       header: 'Duration',

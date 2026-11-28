@@ -5,19 +5,21 @@ const Referral = require('../models/Referral');
 const Subscription = require('../models/Subscription');
 const User = require('../models/User');
 const Wallet = require('../models/Wallet');
+const {
+  getISTStartOfToday,
+  getISTDateKey,
+  getISTMonthKey,
+} = require('../utils/istTime');
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
 const getAdminAnalytics = async (req, res, next) => {
   try {
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
+    const startOfToday = getISTStartOfToday();
 
-    const sevenDaysFromNow = new Date(startOfToday);
-    sevenDaysFromNow.setDate(sevenDaysFromNow.getDate() + 7);
-    sevenDaysFromNow.setHours(23, 59, 59, 999);
+    const sevenDaysFromNow = new Date(startOfToday.getTime() + 8 * MS_PER_DAY - 1);
 
-    const todayDateKey = new Date().toISOString().slice(0, 10);
+    const todayDateKey = getISTDateKey();
 
     const [
       revenueAgg,
@@ -79,10 +81,9 @@ const getMemberAnalytics = async (req, res, next) => {
   try {
     const userId = req.user._id;
     const now = new Date();
-    const startOfToday = new Date(now);
-    startOfToday.setHours(0, 0, 0, 0);
+    const startOfToday = getISTStartOfToday(now);
 
-    const monthPrefix = now.toISOString().slice(0, 7); // YYYY-MM
+    const monthPrefix = getISTMonthKey(now); // YYYY-MM
 
     const [
       activeSubscription,

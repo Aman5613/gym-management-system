@@ -6,6 +6,7 @@ import DataTable from '../../components/DataTable';
 import Modal from '../../components/Modal';
 import { useAuth } from '../../context/AuthContext';
 import theme from '../../theme/theme';
+import { formatISTDate } from '../../utils/formatDate';
 
 const EMPTY_FORM = {
   memberId: '',
@@ -160,8 +161,8 @@ export default function Plans() {
     {
       header: 'Assigned',
       accessor: 'createdAt',
-      exportValue: (row) => new Date(row.createdAt).toLocaleDateString(),
-      render: (row) => new Date(row.createdAt).toLocaleDateString(),
+      exportValue: (row) => (row.createdAt ? formatISTDate(row.createdAt) : ''),
+      render: (row) => formatISTDate(row.createdAt),
     },
     {
       header: 'Actions',

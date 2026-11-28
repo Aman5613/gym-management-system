@@ -10,6 +10,7 @@ import {
 import DataTable from '../../components/DataTable';
 import Modal from '../../components/Modal';
 import theme from '../../theme/theme';
+import { formatISTDate } from '../../utils/formatDate';
 
 const ROLE_TABS = [
   { label: 'All', value: '' },
@@ -162,7 +163,7 @@ export default function Users() {
             </span>
             {row.subscriptionEndDate && (
               <span className="mt-0.5 text-xs text-slate-500">
-                Ends {new Date(row.subscriptionEndDate).toLocaleDateString()}
+                Ends {formatISTDate(row.subscriptionEndDate)}
               </span>
             )}
           </div>
@@ -196,8 +197,8 @@ export default function Users() {
     {
       header: 'Joined',
       accessor: 'createdAt',
-      exportValue: (row) => new Date(row.createdAt).toLocaleDateString(),
-      render: (row) => new Date(row.createdAt).toLocaleDateString(),
+      exportValue: (row) => (row.createdAt ? formatISTDate(row.createdAt) : ''),
+      render: (row) => formatISTDate(row.createdAt),
     },
     {
       header: 'Actions',

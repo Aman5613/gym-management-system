@@ -17,17 +17,10 @@ import { Link } from 'react-router-dom';
 import { getMemberAnalytics } from '../../apis/analyticsApi';
 import { useAuth } from '../../context/AuthContext';
 import theme from '../../theme/theme';
+import { formatISTDate } from '../../utils/formatDate';
 
 const formatCurrency = (val) =>
   `₹${Number(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-const formatDate = (val) => {
-  if (!val) return '—';
-  const d = new Date(val);
-  return Number.isNaN(d.getTime())
-    ? '—'
-    : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-};
 
 const QUICK_ACTIONS = [
   {
@@ -164,7 +157,7 @@ export default function MemberDashboard() {
               </p>
               <p className="text-sm opacity-90">
                 {subscription
-                  ? `${packageName || 'Current plan'} ended on ${formatDate(endDate)}. Renew now to keep uninterrupted gym access.`
+                  ? `${packageName || 'Current plan'} ended on ${formatISTDate(endDate)}. Renew now to keep uninterrupted gym access.`
                   : 'Choose a gym package to unlock check-ins and class bookings.'}
               </p>
             </div>
@@ -200,7 +193,7 @@ export default function MemberDashboard() {
                   </span>
                 </div>
                 <p className="mt-1 text-sm text-slate-500">
-                  Valid until <span className="font-medium text-slate-700">{formatDate(endDate)}</span>
+                  Valid until <span className="font-medium text-slate-700">{formatISTDate(endDate)}</span>
                 </p>
               </>
             ) : (
@@ -209,7 +202,7 @@ export default function MemberDashboard() {
                   {subscription ? `${packageName || 'Plan'} (Expired)` : 'No Active Plan'}
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  {endDate ? `Ended on ${formatDate(endDate)}` : 'Purchase a package to get started.'}
+                  {endDate ? `Ended on ${formatISTDate(endDate)}` : 'Purchase a package to get started.'}
                 </p>
               </div>
             )}

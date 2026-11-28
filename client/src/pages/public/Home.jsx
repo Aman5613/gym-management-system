@@ -13,6 +13,7 @@ import {
 import { Link } from 'react-router-dom';
 import { getPublicHome } from '../../apis/publicApi';
 import { getRoleHomePath, useAuth } from '../../context/AuthContext';
+import { formatISTDate } from '../../utils/formatDate';
 import theme from '../../theme/theme';
 
 export default function Home() {
@@ -211,7 +212,7 @@ export default function Home() {
                           </p>
                         </div>
                         <span className="text-xs text-slate-500">
-                          {new Date(cls.scheduleTime).toLocaleDateString()}
+                          {formatISTDate(cls.scheduleTime)}
                         </span>
                       </div>
                     ))}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ClipboardList, Dumbbell, Utensils } from 'lucide-react';
 import { getMyPlans } from '../../apis/planApi';
 import theme from '../../theme/theme';
+import { formatISTDate } from '../../utils/formatDate';
 
 export default function MyPlans() {
   const [plans, setPlans] = useState([]);
@@ -89,7 +90,7 @@ export default function MyPlans() {
 
               <p className="text-xs text-slate-500">
                 Assigned by {plan.trainerId?.name || 'Trainer'} on{' '}
-                {new Date(plan.createdAt).toLocaleDateString()}
+                {formatISTDate(plan.createdAt)}
               </p>
 
               <div className="rounded-lg bg-slate-50 p-3.5 text-sm whitespace-pre-line text-slate-700">

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Calendar, Clock, Users } from 'lucide-react';
 import { bookClass, cancelBooking, getClasses } from '../../apis/classApi';
 import theme from '../../theme/theme';
+import { formatISTDateTime } from '../../utils/formatDate';
 
 export default function Classes() {
   const [classes, setClasses] = useState([]);
@@ -128,7 +129,7 @@ export default function Classes() {
                   <div className="space-y-1.5 text-sm text-slate-600">
                     <div className="flex items-center gap-2">
                       <Calendar className="h-4 w-4 text-slate-400" />
-                      <span>{new Date(cls.scheduleTime).toLocaleString()}</span>
+                      <span>{formatISTDateTime(cls.scheduleTime)}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Clock className="h-4 w-4 text-slate-400" />
